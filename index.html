@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Premium Portfolio Generator</title>
+  <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap');
+
+    body { font-family: 'Inter', sans-serif; background: #f8f9fc; color: #333; margin:0; padding:20px; }
+    .container { max-width: 1400px; margin:0 auto; display:grid; grid-template-columns: 1fr 1fr; gap:40px; }
+    @media (max-width: 1100px) { .container { grid-template-columns:1fr; } }
+
+    .form-panel { background:white; padding:30px; border-radius:16px; box-shadow:0 10px 40px rgba(0,0,0,0.08); position:sticky; top:20px; height:fit-content; }
+    h1 { font-family:'Playfair Display',serif; text-align:center; color:#2c3e50; }
+    label { display:block; margin:18px 0 8px; font-weight:600; color:#444; }
+    input, textarea, select { width:100%; padding:12px 16px; border:1px solid #ddd; border-radius:10px; font-size:15px; }
+    textarea { min-height:100px; resize:vertical; }
+    button { background:#667eea; color:white; border:none; padding:16px 32px; border-radius:50px; font-size:16px; cursor:pointer; width:100%; margin-top:20px; font-weight:600; }
+    button:hover { background:#5a6fd8; }
+
+    .preview-panel { background:white; border-radius:16px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,0.1); position:relative; }
+    #preview { width:100%; height:90vh; overflow-y:auto; background:#faf7f5; padding:20px; box-sizing:border-box; }
+    #preview img { max-width:100%; height:auto; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,0.1); }
+    .style-selector { text-align:center; margin:20px 0; }
+    .style-btn { padding:10px 20px; margin:0 8px; border:2px solid #ddd; border-radius:50px; background:white; cursor:pointer; }
+    .style-btn.active { border-color:#667eea; background:#667eea; color:white; }
+  </style>
+</head>
+<body>
+
+  <h1>Premium Portfolio Generator</h1>
+
+  <div class="container">
+    <!-- LEFT: Form -->
+    <div class="form-panel">
+      <label>Style</label>
+      <div class="style-selector">
+        <button class="style-btn active" data-style="modern">Modern Gradient</button>
+        <button class="style-btn" data-style="optionx">Option X – Beige Elegance</button>
+      </div>
+
+      <label>Business Name</label>
+      <input type="text" id="businessName" value="Huyen Tram" />
+
+      <label>Tagline</label>
+      <input type="text" id="tagline" value="Social Media Manager & Content Creator" />
+
+      <label>About / Bio</label>
+      <textarea id="description">I help female entrepreneurs & wellness brands grow their Instagram with aesthetic, high-converting content that feels authentic and beautiful.</textarea>
+
+      <label>Services (comma separated)</label>
+      <input type="text" id="services" value="Content Creation, Instagram Strategy, Reels & Stories, Caption Writing, Monthly Management" />
+
+      <label>Testimonial (optional)</label>
+      <textarea id="testimonials">“Working with Tram transformed my feed completely. My engagement went up 300% in just 2 months!” – Sarah, Founder of Luna Glow</textarea>
+
+      <label>Website</label>
+      <input type="text" id="website" value="https://huyentram.co" />
+
+      <label>Email</label>
+      <input type="text" id="email" value="hello@huyentram.co" />
+
+      <label>Watermark (optional)</label>
+      <input type="text" id="watermark" placeholder="e.g. DRAFT" />
+
+      <label>Logo</label>
+      <input type="file" id="logo" accept="image/*" />
+
+      <label>Portfolio Images (up to 8)</label>
+      <input type="file" id="images" multiple accept="image/*" />
+
+      <button id="generateBtn">Download PDF Portfolio</button>
+    </div>
+
+    <!-- RIGHT: Live Preview -->
+    <div class="preview-panel">
+      <div id="preview">
+        <p style="text-align:center; color:#999; padding:100px 20px;">
+          Start typing or upload images to see live preview
+        </p>
+      </div>
+    </div>
+  </div>
+
+<script>
+// === Global Variables ===
+let currentStyle = "optionx";
+let logoHTML = "";
+let imagesHTML = "";
+
+// === Elements ===
+const preview = document.getElementById("preview");
+const inputs = document.querySelectorAll("input, textarea");
+const styleBtns = document.querySelectorAll(".style-btn");
+
+// === Live Update on Any Change ===
+inputs.forEach(input => input.addEventListener("input", updatePreview));
+document.getElementById("logo").addEventListener("change", handleLogo);
+document.getElementById("images").addEventListener("change", handleImages);
+styleBtns.forEach(btn => btn.addEventListener("click", () => {
+  styleBtns.forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  currentStyle = btn.dataset.style;
+  updatePreview();
+}));
+
+// === File Handlers ===
+function handleLogo() {
+  const file = this.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = e => { logoHTML = `<img src="${e.target.result}" class="logo">`; updatePreview(); };
+    reader.readAsDataURL(file);
+  }
+}
+
+function handleImages() {
+  imagesHTML = "";
+  const files = this.files;
+  let loaded = 0;
+  const max = Math.min(files.length, 8);
+
+  if (max === 0) { updatePreview(); return; }
+
+  for (let i = 0; i < max; i++) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      imagesHTML += e.target.result + "|";
+      loaded++;
+      if (loaded === max) updatePreview();
+    };
+    reader.readAsDataURL(files[i]);
+  }
+}
+
+// === Get Form Values ===
+function getValues() {
+  return {
+    businessName: document.getElementById("businessName").value.trim() || "My Brand",
+    tagline: document.getElementById("tagline").value.trim(),
+    description: document.getElementById("description").value.trim(),
+    services: document.getElementById("services").value.trim(),
+    testimonials: document.getElementById("testimonials").value.trim(),
+    website: document.getElementById("website").value.trim(),
+    email: document.getElementById("email").value.trim(),
+    watermark: document.getElementById("watermark").value.trim(),
+  };
+}
+
+// === Live Preview Renderer ===
+function updatePreview() {
+  const v = getValues();
+  const images = imagesHTML ? imagesHTML.slice(0, -1).split("|") : [];
+
+  if (currentStyle === "optionx") {
+    // Option X – Beige Elegance
+    preview.innerHTML = `
+      <div style="background:#FAF7F5; min-height:100vh; padding:40px; font-family:'Inter',sans-serif; color:#4A3F35;">
+        <div style="max-width:900px; margin:0 auto; background:white; min-height:1200px; box-shadow:0 20px 60px rgba(0,0,0,0.08); position:relative; overflow:hidden;">
+          ${v.watermark ? `<div style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-30deg); font-size:130px; opacity:0.05; font-weight:900; pointer-events:none;">${v.watermark}</div>` : ""}
+          
+          <div style="text-align:center; padding:100px 60px 80px; background:#FAF7F5;">
+            ${logoHTML || `<div style="font-family:'Playfair Display',serif; font-size:70px; color:#4A3F35;">${v.businessName}</div>`}
+            ${v.tagline ? `<p style="font-size:24px; color:#8C7A6B; margin:20px 0; font-weight:300;">${v.tagline}</p>` : ""}
+          </div>
+
+          <div style="padding:60px;">
+            <h2 style="font-family:'Playfair Display',serif; font-size:42px; color:#4A3F35; position:relative; padding-bottom:15px;">
+              About Me
+              <span style="position:absolute; bottom:0; left:0; width:80px; height:4px; background:#D4B89F;"></span>
+            </h2>
+            <p style="font-size:18px; line-height:1.9; color:#8C7A6B; max-width:800px;">${v.description || "Passionate creative helping brands shine online."}</p>
+
+            ${images[0] ? `<div style="text-align:center; margin:60px 0;"><img src="${images[0]}" style="max-width:500px; border-radius:20px;"></div>` : ""}
+
+            ${v.services ? `
+              <h2 style="font-family:'Playfair Display',serif; font-size:42px; margin:80px 0 40px; color:#4A3F35; position:relative; padding-bottom:15px;">
+                Services
+                <span style="position:absolute; bottom:0; left:0; width:80px; height:4px; background:#D4B89F;"></span>
+              </h2>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:20px;">
+                ${v.services.split(",").map(s=>s.trim()).filter(Boolean).map(s=>`
+                  <div style="background:#FAF7F5; padding:30px; border-radius:20px; text-align:center; font-weight:500;">${s}</div>
+                `).join("")}
+              </div>
+            ` : ""}
+
+            ${images.length > 1 ? `
+              <h2 style="font-family:'Playfair Display',serif; font-size:42px; margin:80px 0 40px; color:#4A3F35; position:relative; padding-bottom:15px;">
+                Recent Work
+                <span style="position:absolute; bottom:0; left:0; width:80px; height:4px; background:#D4B89F;"></span>
+              </h2>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:30px;">
+                ${images.slice(1,7).map(src=>`<img src="${src}" style="border-radius:20px;">`).join("")}
+              </div>
+            ` : ""}
+
+            <div style="text-align:center; padding:100px 60px; background:#FAF7F5; margin-top:80px; border-radius:20px;">
+              <h2 style="font-family:'Playfair Display',serif; font-size:48px; color:#4A3F35;">Let's Work Together</h2>
+              <p style="font-size:20px; color:#8C7A6B; margin:30px 0;">${v.email}</p>
+              <div style="background:#D4B89F; color:white; display:inline-block; padding:20px 50px; border-radius:50px; font-weight:600; font-size:18px;">
+                Book a Discovery Call
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  } else {
+    // Modern Gradient Style (your original enhanced)
+    preview.innerHTML = `<div style="background:linear-gradient(135deg,#667eea,#764ba2); color:white; min-height:100vh; text-align:center; padding:80px 40px; display:flex; flex-direction:column; justify-content:center; align-items:center;">
+      ${logoHTML || `<h1 style="font-size:70px; margin:0;">${v.businessName}</h1>`}
+      ${v.tagline ? `<h2 style="font-size:30px; opacity:0.9;">${v.tagline}</h2>` : ""}
+      <p style="margin-top:100px; font-size:18px;">Scroll down to see full preview →</p>
+    </div>`;
+  }
+}
+
+// === PDF Generation (uses same logic as preview) ===
+document.getElementById("generateBtn").addEventListener("click", function() {
+  const v = getValues();
+  const element = document.createElement("div");
+  const images = imagesHTML ? imagesHTML.slice(0, -1).split("|") : [];
+
+  let html = "";
+  if (currentStyle === "optionx") {
+    // Use the exact same HTML structure as preview, but full quality
+    html = preview.innerHTML;
+  } else {
+    // Modern gradient version (you can expand this later)
+    html = `<div style="padding:40px; background:linear-gradient(135deg,#667eea,#764ba2); color:white; min-height:100vh; text-align:center;">
+      <h1 style="font-size:80px;">${v.businessName}</h1><h2>${v.tagline}</h2>
+    </div>`;
+  }
+
+  element.innerHTML = html;
+  document.body.appendChild(element);
+
+  html2pdf().set({
+    margin: [0.3, 0.3, 0.3, 0.3],
+    filename: `${v.businessName.replace(/[^a-z0-9]/gi, '_')}_Portfolio.pdf`,
+    html2canvas: { scale: 2, useCORS: true },
+    jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+  }).from(element).save();
+
+  setTimeout(() => document.body.removeChild(element), 1000);
+});
+
+// Initial preview
+updatePreview();
+</script>
+</body>
+</html>
